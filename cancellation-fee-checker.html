@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Flight Cancellation Fee Checker — OnaArrival</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#F7F8FA;--surface:#FFFFFF;--surface2:#F0F2F5;
+  --border:#E2E5EB;--border2:#C8CDD8;
+  --text:#111827;--text2:#4B5563;--text3:#9CA3AF;
+  --blue:#1A56DB;--blue-bg:#EEF3FF;--blue-light:#DBEAFE;
+  --green:#0B7A45;--green-bg:#ECFDF5;
+  --red:#B91C1C;--red-bg:#FEF2F2;
+  --amber:#B45309;--amber-bg:#FFFBEB;
+  --radius:10px;--radius-sm:6px;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5;min-height:100vh}
+.page{max-width:880px;margin:0 auto;padding:24px 16px 60px}
+.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;padding-bottom:18px;border-bottom:1px solid var(--border)}
+.logo{font-size:15px;font-weight:700;letter-spacing:-.3px;color:var(--text)}
+.logo span{color:var(--blue)}
+.topbar-right{font-size:11px;color:var(--text3);background:var(--surface2);padding:4px 10px;border-radius:20px;border:1px solid var(--border)}
+.tabs{display:flex;gap:2px;background:var(--surface2);border-radius:var(--radius);padding:4px;margin-bottom:22px}
+.tab{flex:1;padding:8px 12px;text-align:center;font-size:13px;font-weight:500;border-radius:7px;cursor:pointer;color:var(--text2);border:none;background:transparent;transition:all .15s}
+.tab.active{background:var(--surface);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:14px}
+.card-title{font-size:12px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.05em;margin-bottom:14px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-grid.three{grid-template-columns:1fr 1fr 1fr}
+.field{display:flex;flex-direction:column;gap:5px}
+label{font-size:11px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.04em}
+input,select{height:38px;border:1px solid var(--border);border-radius:var(--radius-sm);padding:0 11px;font-size:13.5px;color:var(--text);background:var(--surface);font-family:inherit;width:100%;transition:border .15s}
+input:focus,select:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(26,86,219,.08)}
+.org-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600;background:var(--blue-bg);color:var(--blue);border:1px solid #BFDBFE;margin-top:4px}
+.now-badge{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:20px;font-size:10px;font-weight:600;background:#F0FDF4;color:var(--green);border:1px solid #86EFAC;margin-top:4px}
+.btn-primary{width:100%;height:44px;border:none;border-radius:var(--radius-sm);background:var(--blue);color:#fff;font-size:14px;font-weight:600;cursor:pointer;transition:opacity .15s;letter-spacing:.01em}
+.btn-primary:hover{opacity:.88}
+.result-wrap{margin-top:14px}
+.free-cancel-banner{background:#ECFDF5;border:1px solid #6EE7B7;border-radius:var(--radius);padding:14px 16px;display:flex;align-items:flex-start;gap:10px;margin-bottom:14px}
+.free-cancel-title{font-size:13px;font-weight:700;color:var(--green);margin-bottom:3px}
+.free-cancel-text{font-size:12px;color:#065F46;line-height:1.6}
+.result-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.rc{background:var(--surface2);border-radius:var(--radius);padding:14px 14px 12px;border:1px solid var(--border)}
+.rc.blue{background:var(--blue-bg);border-color:#BFDBFE}
+.rc.red{background:var(--red-bg);border-color:#FCA5A5}
+.rc.green{background:var(--green-bg);border-color:#86EFAC}
+.rc.amber{background:var(--amber-bg);border-color:#FCD34D}
+.rc-label{font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
+.rc-value{font-size:20px;font-weight:700;color:var(--text);line-height:1.1}
+.rc-value.blue{color:var(--blue)}
+.rc-value.red{color:var(--red)}
+.rc-value.green{color:var(--green)}
+.rc-value.amber{color:var(--amber)}
+.rc-sub{font-size:11px;color:var(--text3);margin-top:4px;line-height:1.4}
+.section-block{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:12px}
+.section-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text2);margin-bottom:10px}
+table.slabs{width:100%;border-collapse:collapse;font-size:12.5px}
+table.slabs th{text-align:left;padding:7px 10px;background:var(--surface2);color:var(--text2);font-weight:600;border-bottom:1px solid var(--border)}
+table.slabs td{padding:8px 10px;border-bottom:1px solid var(--border);color:var(--text)}
+table.slabs tr:last-child td{border-bottom:none}
+table.slabs tr.active td{background:var(--blue-bg);color:var(--blue);font-weight:600}
+.compare-row{display:flex;gap:8px;align-items:flex-end}
+.compare-row input{flex:1}
+.btn-sm{height:38px;padding:0 16px;border:1px solid var(--border2);border-radius:var(--radius-sm);background:var(--surface2);color:var(--text);font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap}
+.btn-sm:hover{background:var(--border)}
+.alert{padding:10px 14px;border-radius:var(--radius-sm);font-size:12.5px;margin-top:10px;line-height:1.7}
+.alert.error{background:var(--red-bg);color:var(--red);border:1px solid #FCA5A5}
+.alert.success{background:var(--green-bg);color:var(--green);border:1px solid #86EFAC}
+.alert.warn{background:var(--amber-bg);color:var(--amber);border:1px solid #FCD34D}
+.alert.info{background:var(--blue-bg);color:var(--blue);border:1px solid #BFDBFE}
+/* History */
+.history-empty{text-align:center;padding:48px;color:var(--text3);font-size:13px}
+.history-item{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:13px 15px;margin-bottom:9px;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.history-item:hover{border-color:var(--blue);box-shadow:0 2px 8px rgba(26,86,219,.08)}
+.hi-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.hi-pnr{font-size:15px;font-weight:700;letter-spacing:.07em}
+.hi-time{font-size:11px;color:var(--text3)}
+.hi-meta{display:flex;gap:6px;flex-wrap:wrap}
+.chip{display:inline-flex;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600;border:1px solid var(--border)}
+.chip.org{background:var(--blue-bg);color:var(--blue);border-color:#BFDBFE}
+.chip.airline{background:var(--surface2);color:var(--text2)}
+.chip.fee{background:var(--red-bg);color:var(--red);border-color:#FCA5A5}
+.chip.free{background:var(--green-bg);color:var(--green);border-color:#86EFAC}
+.chip.penalty{background:var(--amber-bg);color:var(--amber);border-color:#FCD34D}
+.history-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:10px}
+.btn-danger{padding:7px 13px;border:1px solid #FCA5A5;border-radius:var(--radius-sm);background:var(--red-bg);color:var(--red);font-size:12px;font-weight:600;cursor:pointer}
+.fare-note{font-size:11px;color:var(--text3);margin-top:4px;line-height:1.5;padding:8px 10px;background:var(--surface2);border-radius:var(--radius-sm)}
+@media(max-width:600px){
+  .form-grid,.form-grid.three{grid-template-columns:1fr}
+  .result-grid{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="topbar">
+    <div class="logo">Ona<span>Arrival</span> &nbsp;·&nbsp; Cancellation Fee Checker</div>
+    <div class="topbar-right">Domestic · DGCA Rules · 2025</div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('checker')">Fee Checker</button>
+    <button class="tab" onclick="showTab('history')">Search History</button>
+    <button class="tab" onclick="showTab('policy')">Policy Reference</button>
+  </div>
+
+  <!-- CHECKER TAB -->
+  <div id="tab-checker">
+    <div class="card">
+      <div class="card-title">Booking details</div>
+      <div class="form-grid" style="margin-bottom:12px">
+        <div class="field">
+          <label>Order ID</label>
+          <input type="text" id="orderid" placeholder="e.g. NIY-10234" oninput="detectOrg()" />
+          <div id="org-badge-wrap"></div>
+        </div>
+        <div class="field">
+          <label>Agent name</label>
+          <input type="text" id="agentname" placeholder="Your name" />
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label>PNR / Booking ref</label>
+          <input type="text" id="pnr" placeholder="e.g. ABCD12" maxlength="10" oninput="this.value=this.value.toUpperCase()" />
+        </div>
+        <div class="field">
+          <label>Airline</label>
+          <select id="airline">
+            <option value="">Select airline</option>
+            <optgroup label="Full-service">
+              <option value="AI">Air India (AI)</option>
+              <option value="UK">Vistara (UK)</option>
+            </optgroup>
+            <optgroup label="Low-cost">
+              <option value="6E">IndiGo (6E)</option>
+              <option value="SG">SpiceJet (SG)</option>
+              <option value="G8">Go First (G8)</option>
+              <option value="QP">Akasa Air (QP)</option>
+              <option value="IX">Air India Express (IX)</option>
+              <option value="9I">Alliance Air (9I)</option>
+              <option value="S5">Star Air (S5)</option>
+              <option value="F9">Fly91 (F9)</option>
+            </optgroup>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Flight & fare details</div>
+      <div class="form-grid" style="margin-bottom:12px">
+        <div class="field">
+          <label>Booking date & time</label>
+          <input type="datetime-local" id="bookingdt" />
+        </div>
+        <div class="field">
+          <label>Travel date & time</label>
+          <input type="datetime-local" id="traveldt" />
+        </div>
+      </div>
+      <div class="field" style="margin-bottom:12px">
+        <label>Cancellation date & time</label>
+        <input type="datetime-local" id="canceldt" readonly style="background:var(--surface2);cursor:default;color:var(--text2)" />
+        <div class="now-badge">⏱ Auto-set to current date & time</div>
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label>Fare class / type</label>
+          <select id="fareclass">
+            <option value="">Select fare type</option>
+            <option value="saver">Saver / Basic</option>
+            <option value="flex">Flexi Plus / Standard</option>
+            <option value="business">Business / Premium</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Base fare ₹ (per pax)</label>
+          <input type="number" id="basefare" placeholder="e.g. 3200" min="0" />
+        </div>
+      </div>
+      <div class="form-grid" style="margin-top:12px">
+        <div class="field">
+          <label>No. of passengers</label>
+          <input type="number" id="paxcount" value="1" min="1" max="9" />
+        </div>
+        <div></div>
+      </div>
+    </div>
+
+    <button class="btn-primary" onclick="calculate()">Calculate cancellation fees</button>
+    <div id="result-area"></div>
+  </div>
+
+  <!-- HISTORY TAB -->
+  <div id="tab-history" style="display:none">
+    <div class="history-bar">
+      <input type="text" id="hist-search" placeholder="Search PNR, order, agent…" oninput="renderHistory()" style="flex:1;height:36px;font-size:13px" />
+      <span id="hist-count" style="font-size:12px;color:var(--text3);white-space:nowrap"></span>
+      <button class="btn-danger" onclick="clearHistory()">Clear all</button>
+    </div>
+    <div id="history-list"></div>
+  </div>
+
+  <!-- POLICY TAB -->
+  <div id="tab-policy" style="display:none">
+    <div class="card">
+      <div class="card-title">DGCA free cancellation rule</div>
+      <p style="font-size:13px;color:var(--text2);line-height:1.8">Full refund applies when <strong>both</strong> conditions are met:</p>
+      <ul style="margin:10px 0 0 18px;font-size:13px;color:var(--text2);display:flex;flex-direction:column;gap:6px">
+        <li>Cancellation is within <strong>24 hours of booking</strong></li>
+        <li>Travel date is <strong>more than 7 days away</strong> from the cancellation time</li>
+      </ul>
+      <p style="font-size:12px;color:var(--text3);margin-top:10px">If either condition fails, standard airline slab applies. Statutory taxes (PSF/UDF) are always refundable even on no-refund fares.</p>
+    </div>
+    <div class="card">
+      <div class="card-title">Fee slabs by airline</div>
+      <div style="margin-bottom:12px">
+        <select id="policy-airline" onchange="renderPolicyTable()" style="width:240px">
+          <option value="">Select airline</option>
+          <option value="6E">IndiGo (6E)</option>
+          <option value="SG">SpiceJet (SG)</option>
+          <option value="AI">Air India (AI)</option>
+          <option value="UK">Vistara (UK)</option>
+          <option value="G8">Go First (G8)</option>
+          <option value="QP">Akasa Air (QP)</option>
+          <option value="IX">Air India Express (IX)</option>
+          <option value="9I">Alliance Air (9I)</option>
+          <option value="S5">Star Air (S5)</option>
+          <option value="F9">Fly91 (F9)</option>
+        </select>
+      </div>
+      <div id="policy-table"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Organisation prefix reference</div>
+      <table class="slabs">
+        <tr><th>Prefix</th><th>Organisation</th></tr>
+        <tr><td><strong>NIY</strong></td><td>Niyo</td></tr>
+        <tr><td><strong>UNI</strong></td><td>Uni</td></tr>
+        <tr><td><strong>ONE</strong></td><td>Onecard</td></tr>
+        <tr><td><strong>CHE</strong></td><td>Cheq</td></tr>
+        <tr><td><strong>NOV</strong></td><td>Novio</td></tr>
+        <tr><td><strong>JUP</strong></td><td>Jupiter</td></tr>
+        <tr><td><strong>CRE</strong></td><td>Credelio</td></tr>
+        <tr><td><strong>BAJ</strong></td><td>Bajaj</td></tr>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+// ---- ORG MAP ----
+const ORGS={NIY:'Niyo',UNI:'Uni',ONE:'Onecard',CHE:'Cheq',NOV:'Novio',JUP:'Jupiter',CRE:'Credelio',BAJ:'Bajaj'};
+
+// ---- POLICY DATABASE ----
+// IndiGo source: goindigo.in verified via happyfares.in May 2026
+// time windows in minutes from cancellation to departure
+const POLICY = {
+  "6E":{name:"IndiGo",penalty:500,fareNote:"IndiGo 'Saver/6E Lite' = basic; 'Flexi Plus/UpFront' = flex; 'Stretch/Business' = business. Fees per pax per sector.",slabs:{
+    saver:[
+      {f:0,    t:4*60,   label:"< 4h (no-show)",  fee:"No refund — no-show",nr:true},
+      {f:4*60, t:24*60,  label:"4 – 24h",          fee:"₹4,999",fixed:4999},
+      {f:24*60,t:48*60,  label:"24 – 48h",         fee:"₹4,999",fixed:4999},
+      {f:48*60,t:9999*60,label:"> 48h",             fee:"₹3,000",fixed:3000}
+    ],
+    flex:[
+      {f:0,    t:4*60,   label:"< 4h (no-show)",  fee:"No refund — no-show",nr:true},
+      {f:4*60, t:24*60,  label:"4 – 24h",          fee:"₹3,499",fixed:3499},
+      {f:24*60,t:48*60,  label:"24 – 48h",         fee:"₹2,499",fixed:2499},
+      {f:48*60,t:9999*60,label:"> 48h",             fee:"₹2,499",fixed:2499}
+    ],
+    business:[
+      {f:0,    t:4*60,   label:"< 4h (no-show)",  fee:"No refund — no-show",nr:true},
+      {f:4*60, t:24*60,  label:"4 – 24h",          fee:"₹3,499",fixed:3499},
+      {f:24*60,t:48*60,  label:"24 – 48h",         fee:"₹2,499",fixed:2499},
+      {f:48*60,t:9999*60,label:"> 48h",             fee:"₹2,499",fixed:2499}
+    ]
+  }},
+  "SG":{name:"SpiceJet",penalty:500,fareNote:"SG SpiceSaver = saver; SpiceFlex = flex.",slabs:{
+    saver:[
+      {f:0,    t:24*60,  label:"< 24h",   fee:"No refund",nr:true},
+      {f:24*60,t:48*60,  label:"24 – 48h",fee:"₹3,500 or base (lower)",fixed:3500,pct:100,cap:true},
+      {f:48*60,t:9999*60,label:"> 48h",   fee:"₹2,750",fixed:2750}
+    ],
+    flex:[
+      {f:0,    t:24*60,  label:"< 24h",   fee:"₹3,500 or 75% base",fixed:3500,pct:75,cap:true},
+      {f:24*60,t:72*60,  label:"24 – 72h",fee:"₹3,000",fixed:3000},
+      {f:72*60,t:9999*60,label:"> 72h",   fee:"₹2,250",fixed:2250}
+    ],
+    business:[
+      {f:0,    t:24*60,  label:"< 24h",   fee:"₹3,000 or 50% base",fixed:3000,pct:50,cap:true},
+      {f:24*60,t:9999*60,label:"> 24h",   fee:"₹2,000",fixed:2000}
+    ]
+  }},
+  "AI":{name:"Air India",penalty:300,fareNote:"AI Lite/Eco Saver = saver; Eco Flex/Flexi = flex; Business = business.",slabs:{
+    saver:[
+      {f:0,    t:24*60,  label:"< 24h",   fee:"No refund",nr:true},
+      {f:24*60,t:48*60,  label:"24 – 48h",fee:"₹3,500 or base (lower)",fixed:3500,pct:100,cap:true},
+      {f:48*60,t:9999*60,label:"> 48h",   fee:"₹3,000",fixed:3000}
+    ],
+    flex:[
+      {f:0,    t:24*60,  label:"< 24h",   fee:"₹3,000 or 50% base",fixed:3000,pct:50,cap:true},
+      {f:24*60,t:72*60,  label:"24 – 72h",fee:"₹2,500",fixed:2500},
+      {f:72*60,t:9999*60,label:"> 72h",   fee:"₹1,500",fixed:1500}
+    ],
+    business:[
+      {f:0,    t:24*60,  label:"< 24h",   fee:"₹3,000 or 25% base",fixed:3000,pct:25,cap:true},
+      {f:24*60,t:9999*60,label:"> 24h",   fee:"₹1,500",fixed:1500}
+    ]
+  }},
+  "UK":{name:"Vistara",penalty:250,fareNote:"UK Eco Lite = saver; Eco/Premium Eco = flex; Business = business.",slabs:{
+    saver:[
+      {f:0,    t:24*60,  label:"< 24h",   fee:"No refund",nr:true},
+      {f:24*60,t:72*60,  label:"24 – 72h",fee:"₹3,000 or base (lower)",fixed:3000,pct:100,cap:true},
+      {f:72*60,t:9999*60,label:"> 72h",   fee:"₹2,500",fixed:2500}
+    ],
+    flex:[
+      {f:0,    t:24*60,  label:"< 24h",   fee:"₹2,500 or 75% base",fixed:2500,pct:75,cap:true},
+      {f:24*60,t:72*60,  label:"24 – 72h",fee:"₹2,000",fixed:2000},
+      {f:72*60,t:9999*60,label:"> 72h",   fee:"₹1,500",fixed:1500}
+    ],
+    business:[
+      {f:0,    t:24*60,  label:"< 24h",   fee:"₹2,000 or 25% base",fixed:2000,pct:25,cap:true},
+      {f:24*60,t:9999*60,label:"> 24h",   fee:"₹1,000",fixed:1000}
+    ]
+  }},
+  "G8":{name:"Go First",penalty:500,fareNote:"Go First operations suspended (May 2023). Data shown for reference.",slabs:{
+    saver:[
+      {f:0,    t:24*60,  label:"< 24h",   fee:"No refund",nr:true},
+      {f:24*60,t:48*60,  label:"24 – 48h",fee:"₹3,500 or base",fixed:3500,pct:100,cap:true},
+      {f:48*60,t:9999*60,label:"> 48h",   fee:"₹2,750",fixed:2750}
+    ],
+    flex:[
+      {f:0,    t:24*60,  label:"< 24h",   fee:"₹3,000 or 75% base",fixed:3000,pct:75,cap:true},
+      {f:24*60,t:72*60,  label:"24 – 72h",fee:"₹2,500",fixed:2500},
+      {f:72*60,t:9999*60,label:"> 72h",   fee:"₹2,000",fixed:2000}
+    ],
+    business:[
+      {f:0,    t:24*60,  label:"< 24h",   fee:"₹2,500 or 50% base",fixed:2500,pct:50,cap:true},
+      {f:24*60,t:9999*60,label:"> 24h",   fee:"₹1,500",fixed:1500}
+    ]
+  }},
+  "QP":{name:"Akasa Air",penalty:500,fareNote:"QP Saver = saver; Value/Flexi = flex.",slabs:{
+    saver:[
+      {f:0,    t:24*60,  label:"< 24h",   fee:"No refund",nr:true},
+      {f:24*60,t:48*60,  label:"24 – 48h",fee:"₹3,500 or base",fixed:3500,pct:100,cap:true},
+      {f:48*60,t:9999*60,label:"> 48h",   fee:"₹2,500",fixed:2500}
+    ],
+    flex:[
+      {f:0,    t:24*60,  label:"< 24h",   fee:"₹3,000 or 75% base",fixed:3000,pct:75,cap:true},
+      {f:24*60,t:72*60,  label:"24 – 72h",fee:"₹2,750",fixed:2750},
+      {f:72*60,t:9999*60,label:"> 72h",   fee:"₹2,000",fixed:2000}
+    ],
+    business:[
+      {f:0,    t:24*60,  label:"< 24h",   fee:"₹3,000 or 50% base",fixed:3000,pct:50,cap:true},
+      {f:24*60,t:9999*60,label:"> 24h",   fee:"₹1,500",fixed:1500}
+    ]
+  }},
+  "IX":{name:"Air India Express",penalty:500,fareNote:"IX Saver/Xpress Value = saver; Xpress Flex = flex.",slabs:{
+    saver:[
+      {f:0,    t:24*60,  label:"< 24h",   fee:"No refund",nr:true},
+      {f:24*60,t:48*60,  label:"24 – 48h",fee:"₹3,500 or base",fixed:3500,pct:100,cap:true},
+      {f:48*60,t:9999*60,label:"> 48h",   fee:"₹2,750",fixed:2750}
+    ],
+    flex:[
+      {f:0,    t:24*60,  label:"< 24h",   fee:"₹3,000 or 75% base",fixed:3000,pct:75,cap:true},
+      {f:24*60,t:72*60,  label:"24 – 72h",fee:"₹2,500",fixed:2500},
+      {f:72*60,t:9999*60,label:"> 72h",   fee:"₹1,750",fixed:1750}
+    ],
+    business:[
+      {f:0,    t:24*60,  label:"< 24h",   fee:"₹2,500 or 50% base",fixed:2500,pct:50,cap:true},
+      {f:24*60,t:9999*60,label:"> 24h",   fee:"₹1,500",fixed:1500}
+    ]
+  }},
+  "9I":{name:"Alliance Air",penalty:400,fareNote:"Alliance Air (now AIX Connect). Regional carrier.",slabs:{
+    saver:[
+      {f:0,    t:24*60,  label:"< 24h",   fee:"No refund",nr:true},
+      {f:24*60,t:48*60,  label:"24 – 48h",fee:"₹3,000 or base",fixed:3000,pct:100,cap:true},
+      {f:48*60,t:9999*60,label:"> 48h",   fee:"₹2,500",fixed:2500}
+    ],
+    flex:[
+      {f:0,    t:24*60,  label:"< 24h",   fee:"₹2,500 or 75% base",fixed:2500,pct:75,cap:true},
+      {f:24*60,t:72*60,  label:"24 – 72h",fee:"₹2,000",fixed:2000},
+      {f:72*60,t:9999*60,label:"> 72h",   fee:"₹1,500",fixed:1500}
+    ],
+    business:[
+      {f:0,    t:24*60,  label:"< 24h",   fee:"₹2,000 or 25% base",fixed:2000,pct:25,cap:true},
+      {f:24*60,t:9999*60,label:"> 24h",   fee:"₹1,000",fixed:1000}
+    ]
+  }},
+  "S5":{name:"Star Air",penalty:350,fareNote:"Star Air (Sanjay Air Connects). Regional carrier — Belagavi hub.",slabs:{
+    saver:[
+      {f:0,    t:24*60,  label:"< 24h",   fee:"No refund",nr:true},
+      {f:24*60,t:48*60,  label:"24 – 48h",fee:"₹2,750 or base",fixed:2750,pct:100,cap:true},
+      {f:48*60,t:9999*60,label:"> 48h",   fee:"₹2,250",fixed:2250}
+    ],
+    flex:[
+      {f:0,    t:24*60,  label:"< 24h",   fee:"₹2,750 or 75% base",fixed:2750,pct:75,cap:true},
+      {f:24*60,t:72*60,  label:"24 – 72h",fee:"₹2,000",fixed:2000},
+      {f:72*60,t:9999*60,label:"> 72h",   fee:"₹1,500",fixed:1500}
+    ],
+    business:[
+      {f:0,    t:24*60,  label:"< 24h",   fee:"₹2,000 or 25% base",fixed:2000,pct:25,cap:true},
+      {f:24*60,t:9999*60,label:"> 24h",   fee:"₹1,000",fixed:1000}
+    ]
+  }},
+  "F9":{name:"Fly91",penalty:350,fareNote:"Fly91 — regional carrier serving Goa, Tier-2/3 cities.",slabs:{
+    saver:[
+      {f:0,    t:24*60,  label:"< 24h",   fee:"No refund",nr:true},
+      {f:24*60,t:48*60,  label:"24 – 48h",fee:"₹2,750 or base",fixed:2750,pct:100,cap:true},
+      {f:48*60,t:9999*60,label:"> 48h",   fee:"₹2,000",fixed:2000}
+    ],
+    flex:[
+      {f:0,    t:24*60,  label:"< 24h",   fee:"₹2,500 or 75% base",fixed:2500,pct:75,cap:true},
+      {f:24*60,t:72*60,  label:"24 – 72h",fee:"₹1,750",fixed:1750},
+      {f:72*60,t:9999*60,label:"> 72h",   fee:"₹1,250",fixed:1250}
+    ],
+    business:[
+      {f:0,    t:24*60,  label:"< 24h",   fee:"₹2,000 or 25% base",fixed:2000,pct:25,cap:true},
+      {f:24*60,t:9999*60,label:"> 24h",   fee:"₹1,000",fixed:1000}
+    ]
+  }}
+};
+
+function fmtINR(n){return'₹'+Math.round(n).toLocaleString('en-IN')}
+function fmtMins(m){if(m>=9998*60)return'∞';const h=Math.floor(m/60),mn=m%60;return h+'h'+(mn>0?' '+mn+'m':'')}
+function pad(n){return String(n).padStart(2,'0')}
+function fmtDT(d){return`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`}
+
+function detectOrg(){
+  const v=document.getElementById('orderid').value.trim().toUpperCase();
+  const wrap=document.getElementById('org-badge-wrap');
+  const prefix=v.split(/[-_]/)[0];
+  wrap.innerHTML=ORGS[prefix]?`<div class="org-badge">🏢 ${ORGS[prefix]}</div>`:'';
+}
+function getOrg(oid){const p=(oid||'').toUpperCase().split(/[-_]/)[0];return ORGS[p]||null;}
+
+function computeFee(slab,base){
+  if(slab.nr) return null;
+  if(slab.cap){const pct=Math.round(base*slab.pct/100);return Math.min(slab.fixed,pct);}
+  if(slab.pct) return Math.round(base*slab.pct/100);
+  return slab.fixed;
+}
+
+function calculate(){
+  // Refresh cancel time to NOW at point of calculation
+  refreshCancelDT();
+
+  const pnr=document.getElementById('pnr').value.trim().toUpperCase();
+  const airline=document.getElementById('airline').value;
+  const traveldt=document.getElementById('traveldt').value;
+  const bookingdt=document.getElementById('bookingdt').value;
+  const canceldt=document.getElementById('canceldt').value;
+  const fareclass=document.getElementById('fareclass').value;
+  const basefare=parseFloat(document.getElementById('basefare').value)||0;
+  const paxcount=parseInt(document.getElementById('paxcount').value)||1;
+  const orderid=document.getElementById('orderid').value.trim();
+  const agentname=document.getElementById('agentname').value.trim();
+  const ra=document.getElementById('result-area');
+
+  if(!pnr||!airline||!traveldt||!bookingdt||!fareclass||!basefare){
+    ra.innerHTML='<div class="alert error" style="margin-top:12px">Please fill all required fields: PNR, airline, booking date, travel date, fare type, and base fare.</div>';
+    return;
+  }
+
+  const travel=new Date(traveldt);
+  const cancel=new Date(canceldt);
+  const booking=new Date(bookingdt);
+
+  if(cancel>=travel){ra.innerHTML='<div class="alert error" style="margin-top:12px">Travel date must be after the current time.</div>';return;}
+  if(booking>cancel){ra.innerHTML='<div class="alert error" style="margin-top:12px">Booking date cannot be after cancellation date.</div>';return;}
+
+  // DGCA free-cancel check
+  const minsBookingToCancel=Math.round((cancel-booking)/60000);
+  const daysToTravel=(travel-cancel)/(1000*60*60*24);
+  const freeCancelApplies=(minsBookingToCancel>=0&&minsBookingToCancel<=24*60&&daysToTravel>7);
+
+  const diffMins=Math.max(0,Math.round((travel-cancel)/60000));
+  const policy=POLICY[airline];
+  const slabs=policy.slabs[fareclass];
+  const activeSlab=slabs.find(s=>diffMins>=s.f&&diffMins<s.t)||slabs[slabs.length-1];
+  const penalty=policy.penalty;
+
+  let cancelFeePerPax=freeCancelApplies?0:computeFee(activeSlab,basefare);
+  const noRefund=!freeCancelApplies&&activeSlab.nr;
+  const totalCancelFee=noRefund?basefare*paxcount:(cancelFeePerPax||0)*paxcount;
+  const totalPenalty=freeCancelApplies?0:penalty*paxcount;
+  const refundPerPax=noRefund?0:freeCancelApplies?basefare:Math.max(0,basefare-(cancelFeePerPax||0));
+  const totalRefund=refundPerPax*paxcount;
+
+  let html='';
+
+  if(freeCancelApplies){
+    html+=`<div class="free-cancel-banner"><div><div class="free-cancel-title">✅ Free cancellation applies — DGCA rule</div><div class="free-cancel-text">Cancelled within ${Math.round(minsBookingToCancel/60)}h ${minsBookingToCancel%60}m of booking, and travel is ${Math.round(daysToTravel)} days away (> 7 days). Full base fare is refundable.</div></div></div>`;
+  }
+
+  // 4 metric cards
+  html+=`<div class="result-grid">
+    <div class="rc ${noRefund?'red':freeCancelApplies?'green':'blue'}">
+      <div class="rc-label">Cancellation fee</div>
+      <div class="rc-value ${noRefund?'red':freeCancelApplies?'green':'blue'}">${noRefund?'No refund':fmtINR(totalCancelFee)}</div>
+      <div class="rc-sub">${noRefund?'Fare forfeited':freeCancelApplies?'Free cancel':'Per slab · '+paxcount+' pax'}</div>
+    </div>
+    <div class="rc ${freeCancelApplies?'green':'amber'}">
+      <div class="rc-label">Airline penalty</div>
+      <div class="rc-value ${freeCancelApplies?'green':'amber'}">${freeCancelApplies?'₹0':fmtINR(totalPenalty)}</div>
+      <div class="rc-sub">${freeCancelApplies?'Waived':'₹'+penalty+' × '+paxcount+' pax'}</div>
+    </div>
+    <div class="rc ${noRefund?'red':'green'}">
+      <div class="rc-label">Refund to customer</div>
+      <div class="rc-value ${noRefund?'red':'green'}">${fmtINR(totalRefund)}</div>
+      <div class="rc-sub">${noRefund?'Non-refundable':fmtINR(refundPerPax)+' × '+paxcount+' pax'}</div>
+    </div>
+    <div class="rc">
+      <div class="rc-label">Time to departure</div>
+      <div class="rc-value">${fmtMins(diffMins)}</div>
+      <div class="rc-sub">At cancellation time</div>
+    </div>
+  </div>`;
+
+  // Slab table
+  const slabRows=slabs.map(s=>`<tr class="${s===activeSlab?'active':''}"><td>${s.label}</td><td>${s.fee}</td><td>${s===activeSlab?'← current':''}</td></tr>`).join('');
+  html+=`<div class="section-block">
+    <div class="section-label">Fee slabs — ${policy.name} · ${fareclass === 'saver'?'Saver/Basic':fareclass==='flex'?'Flexi Plus/Standard':'Business'}</div>
+    <table class="slabs"><tr><th>Time to departure</th><th>Cancellation fee (per pax)</th><th></th></tr>${slabRows}</table>
+    <div class="fare-note">${policy.fareNote}</div>
+  </div>`;
+
+  // Partner compare
+  html+=`<div class="section-block">
+    <div class="section-label">Compare against partner-charged fee</div>
+    <div class="compare-row">
+      <input type="number" id="partnerAmt" placeholder="Enter partner-charged cancellation fee (₹ total)" min="0" />
+      <button class="btn-sm" onclick="comparePartner(${cancelFeePerPax||0},${penalty},${paxcount},${noRefund?1:0},${freeCancelApplies?1:0})">Compare</button>
+    </div>
+    <div id="compare-out"></div>
+  </div>`;
+
+  ra.innerHTML=`<div class="result-wrap">${html}</div>`;
+
+  saveHistory({pnr,airline,airlineName:policy.name,orderid,agentname,fareclass,basefare,paxcount,traveldt,canceldt,bookingdt,cancelFee:noRefund?null:totalCancelFee,penalty:freeCancelApplies?0:totalPenalty,refund:totalRefund,freeCancelApplies,noRefund,diffMins,ts:Date.now(),org:getOrg(orderid)});
+}
+
+function comparePartner(feePerPax,penalty,pax,noRefund,freeCancel){
+  const v=parseFloat(document.getElementById('partnerAmt').value)||0;
+  const out=document.getElementById('compare-out');
+  if(freeCancel){
+    out.innerHTML=v===0?'<div class="alert success">✓ Correct — ₹0 charged, matches free cancellation window.</div>':`<div class="alert warn">⚠ Partner charged ${fmtINR(v)} but DGCA free cancellation should apply. Raise dispute.</div>`;
+    return;
+  }
+  if(noRefund){out.innerHTML='<div class="alert info">Non-refundable fare — retaining full base fare is correct per policy.</div>';return;}
+  const expected=feePerPax*pax;
+  const diff=v-expected;
+  if(Math.abs(diff)<=100){out.innerHTML=`<div class="alert success">✓ Matches policy — partner charged ${fmtINR(v)}, calculated ${fmtINR(expected)}. Difference ₹${Math.abs(Math.round(diff))} within tolerance.</div>`;}
+  else if(diff>100){out.innerHTML=`<div class="alert error">⚠ Potential overcharge — partner charged ${fmtINR(v)}, policy max is ${fmtINR(expected)}. <strong>Overcharge: ${fmtINR(diff)}</strong>. Raise dispute referencing the applicable slab.</div>`;}
+  else{out.innerHTML=`<div class="alert success">✓ Partner charged less than policy ceiling (${fmtINR(v)} vs max ${fmtINR(expected)}). No dispute needed.</div>`;}
+}
+
+// ---- HISTORY ----
+const LS_KEY='oa_cancel_history_v2';
+function loadHistory(){try{return JSON.parse(localStorage.getItem(LS_KEY))||[];}catch{return[];}}
+function saveHistory(e){const h=loadHistory();h.unshift(e);localStorage.setItem(LS_KEY,JSON.stringify(h.slice(0,500)));}
+function clearHistory(){if(confirm('Clear all search history?')){localStorage.removeItem(LS_KEY);renderHistory();}}
+
+function renderHistory(){
+  const q=(document.getElementById('hist-search')||{}).value||'';
+  const h=loadHistory();
+  const list=document.getElementById('history-list');
+  const cnt=document.getElementById('hist-count');
+  if(!list) return;
+  const filtered=h.filter(x=>!q||(x.pnr+x.orderid+x.agentname+x.airlineName).toLowerCase().includes(q.toLowerCase()));
+  if(cnt) cnt.textContent=filtered.length+' entries';
+  if(!filtered.length){list.innerHTML='<div class="history-empty">No searches recorded yet.</div>';return;}
+  list.innerHTML=filtered.map((x,i)=>{
+    const d=new Date(x.ts);
+    const feeChip=x.freeCancelApplies?`<span class="chip free">Free cancel</span>`:x.noRefund?`<span class="chip fee">No refund</span>`:`<span class="chip fee">Fee ${fmtINR(x.cancelFee)}</span>`;
+    const penChip=x.penalty>0?`<span class="chip penalty">Penalty ${fmtINR(x.penalty)}</span>`:'';
+    const orgChip=x.org?`<span class="chip org">${x.org}</span>`:'';
+    return`<div class="history-item" onclick="loadFromHistory(${i})">
+      <div class="hi-top"><span class="hi-pnr">${x.pnr}</span><span class="hi-time">${d.toLocaleString('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})}</span></div>
+      <div class="hi-meta">${orgChip}<span class="chip airline">${x.airlineName}</span><span class="chip">${x.fareclass}</span>${feeChip}${penChip}${x.agentname?`<span class="chip">${x.agentname}</span>`:''}</div>
+    </div>`;
+  }).join('');
+}
+
+function loadFromHistory(i){
+  const x=loadHistory()[i];if(!x)return;
+  document.getElementById('pnr').value=x.pnr;
+  document.getElementById('airline').value=x.airline;
+  document.getElementById('traveldt').value=x.traveldt;
+  document.getElementById('bookingdt').value=x.bookingdt||'';
+  document.getElementById('fareclass').value=x.fareclass;
+  document.getElementById('basefare').value=x.basefare;
+  document.getElementById('paxcount').value=x.paxcount;
+  document.getElementById('orderid').value=x.orderid||'';
+  document.getElementById('agentname').value=x.agentname||'';
+  detectOrg();
+  refreshCancelDT();
+  showTab('checker');
+  calculate();
+}
+
+function renderPolicyTable(){
+  const a=document.getElementById('policy-airline').value;
+  const div=document.getElementById('policy-table');
+  if(!a){div.innerHTML='';return;}
+  const p=POLICY[a];
+  let html=`<p style="font-size:11px;color:var(--text3);margin-bottom:10px">${p.fareNote}</p>`;
+  ['saver','flex','business'].forEach(fc=>{
+    const label=fc==='saver'?'Saver / Basic':fc==='flex'?'Flexi Plus / Standard':'Business / Premium';
+    html+=`<p style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--text2);margin:14px 0 6px">${label}</p>`;
+    html+=`<table class="slabs"><tr><th>Time window</th><th>Fee per pax</th></tr>`;
+    html+=p.slabs[fc].map(s=>`<tr><td>${s.label}</td><td>${s.fee}</td></tr>`).join('');
+    html+='</table>';
+  });
+  html+=`<p style="font-size:11px;color:var(--text3);margin-top:10px">Airline processing penalty: ₹${p.penalty} per pax</p>`;
+  div.innerHTML=html;
+}
+
+function showTab(t){
+  ['checker','history','policy'].forEach(id=>{document.getElementById('tab-'+id).style.display=id===t?'':'none';});
+  document.querySelectorAll('.tab').forEach((el,i)=>el.classList.toggle('active',['checker','history','policy'][i]===t));
+  if(t==='history') renderHistory();
+}
+
+function refreshCancelDT(){
+  document.getElementById('canceldt').value=fmtDT(new Date());
+}
+
+// Init defaults
+(function(){
+  refreshCancelDT();
+  const now=new Date();
+  // default booking = now, travel = 3 days from now
+  document.getElementById('bookingdt').value=fmtDT(now);
+  const travel=new Date(now.getTime()+72*60*60*1000);
+  document.getElementById('traveldt').value=fmtDT(travel);
+  // Keep cancel refreshed every minute
+  setInterval(refreshCancelDT, 60000);
+})();
+</script>
+</body>
+</html>
